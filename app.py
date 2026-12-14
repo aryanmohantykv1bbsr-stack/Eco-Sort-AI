@@ -1,17 +1,18 @@
+
 import streamlit as st
 import tensorflow as tf
 import numpy as np
 import json
-from datetime import date
-from PIL import Image
 import pandas as pd
+from datetime import date, datetime
+from PIL import Image
 
 # ============================================================
-# EcoSort AI 3.0 | Environmental Intelligence Platform
+# ECOSORT AI 4.0 - WASTE AUDIT & SCAN HISTORY
 # ============================================================
 
 st.set_page_config(
-    page_title="EcoSort AI | Environmental Intelligence",
+    page_title="EcoSort AI | Waste Intelligence",
     page_icon="♻️",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -20,6 +21,20 @@ st.set_page_config(
 MODEL_PATH = "ecosort_final.keras"
 CATEGORY_PATH = "ecosort_categories.json"
 IMAGE_SIZE = (160, 160)
+
+# ============================================================
+# SESSION HISTORY
+# ============================================================
+
+if "scan_history" not in st.session_state:
+    st.session_state.scan_history = []
+
+if "eco_result" not in st.session_state:
+    st.session_state.eco_result = None
+
+# ============================================================
+# QUOTES
+# ============================================================
 
 QUOTES = [
     "Waste is not the end of a resource; it is the beginning of a better system.",
@@ -31,8 +46,9 @@ QUOTES = [
 
 DAILY_QUOTE = QUOTES[date.today().toordinal() % len(QUOTES)]
 
-# The recovery fraction is an editable scenario assumption,
-# NOT a measured recycling rate.
+# ============================================================
+# MATERIAL GUIDES
+# ============================================================
 
 GUIDES = {
     "cardboard": {
@@ -40,29 +56,29 @@ GUIDES = {
         "icon": "📦",
         "subtitle": "Cellulose-fibre material",
         "stream": "Dry waste",
-        "recyclability": "Generally recyclable when clean and dry",
-        "potential": "Cardboard fibres can be recovered through repulping and used to manufacture recycled paperboard and packaging.",
-        "benefit": "Fibre recovery can reduce demand for virgin pulp and support more efficient use of forest-based raw materials.",
+        "recyclability": "Generally recyclable when clean and dry.",
+        "potential": "Suitable cardboard fibres can be recovered through repulping and used to manufacture recycled paperboard.",
+        "benefit": "Fibre recovery can reduce demand for virgin pulp and improve resource efficiency.",
         "risk": "Wet, mouldy, wax-coated or heavily food-contaminated cardboard may be rejected by conventional paper recyclers.",
-        "science": "Corrugated cardboard is made mainly from cellulose fibres. Its layered structure commonly includes flat linerboards and a fluted middle layer. During recycling, suitable fibres are dispersed in water, screened and formed into new paper products.",
+        "science": "Corrugated cardboard is primarily made from cellulose fibres. Its layered structure commonly includes flat linerboards and a fluted middle layer.",
         "prepare": [
-            "Empty the box and remove loose plastic wrapping, tapes and non-paper attachments where practical.",
-            "Keep cardboard dry; moisture can weaken fibres and encourage mould.",
-            "Flatten boxes to reduce storage and transport volume.",
-            "Separate greasy or heavily food-soiled cardboard from clean paper recyclables.",
-            "Follow the local collector's instructions for coated or laminated board."
+            "Empty the box and remove loose plastic wrapping.",
+            "Keep cardboard dry.",
+            "Flatten boxes to reduce storage volume.",
+            "Separate greasy or heavily food-soiled cardboard.",
+            "Follow local instructions for coated or laminated board."
         ],
         "process": [
             "Collection and sorting by grade.",
             "Repulping to disperse cellulose fibres in water.",
-            "Screening and cleaning to remove adhesives and contaminants.",
-            "Optional de-inking or further cleaning, depending on feedstock.",
-            "Sheet formation, pressing and drying into recycled paperboard."
+            "Screening and cleaning to remove contaminants.",
+            "Optional de-inking or further cleaning.",
+            "Sheet formation, pressing and drying."
         ],
         "warnings": [
             "Do not burn cardboard.",
             "Do not mix wet or mould-contaminated material with clean recyclables.",
-            "Not every coated, waxed or food-soiled board is accepted by paper mills."
+            "Not all coated or waxed board is accepted."
         ]
     },
 
@@ -71,29 +87,29 @@ GUIDES = {
         "icon": "🫙",
         "subtitle": "Inorganic silica-based material",
         "stream": "Dry waste",
-        "recyclability": "Container glass is often recyclable where accepted",
-        "potential": "Suitable container glass can be processed into cullet and remelted to manufacture new glass products.",
-        "benefit": "Using recovered cullet can reduce demand for virgin glass-making raw materials and may reduce furnace energy requirements.",
+        "recyclability": "Container glass is often recyclable where accepted.",
+        "potential": "Suitable container glass can be processed into cullet and remelted into new glass products.",
+        "benefit": "Recovered cullet can reduce demand for virgin glass-making raw materials.",
         "risk": "Ceramics, stones, mirrors and heat-resistant glass can contaminate ordinary container-glass batches.",
-        "science": "Common container glass is usually soda-lime-silica glass. Its composition and melting behaviour differ from borosilicate laboratory glass, mirrors and ceramic materials. Recycling facilities therefore need appropriate sorting and contaminant removal.",
+        "science": "Common container glass is usually soda-lime-silica glass. Its composition and melting behaviour differ from borosilicate glass, mirrors and ceramics.",
         "prepare": [
-            "Empty containers and remove loose residues where practical.",
-            "Separate container glass from ceramics, stones, mirrors and window glass unless the facility accepts them together.",
-            "Keep colour-separated glass where required by the collector.",
-            "Do not put broken glass loose into bags; use a rigid, clearly labelled container and follow local collection instructions.",
+            "Empty containers where practical.",
+            "Separate container glass from ceramics and mirrors.",
+            "Keep colour-separated glass where required.",
+            "Place broken glass in a rigid, labelled container according to local instructions.",
             "Never handle broken glass with bare hands."
         ],
         "process": [
-            "Collection and sorting by glass type and, where required, colour.",
+            "Collection and sorting.",
             "Removal of caps, labels and foreign materials.",
             "Crushing suitable glass into cullet.",
-            "Screening to remove ceramic, stone and metal contaminants.",
-            "Melting suitable cullet and forming new glass products."
+            "Screening to remove contaminants.",
+            "Melting and forming new glass products."
         ],
         "warnings": [
             "Never handle broken glass with bare hands.",
-            "Do not mix ceramics or heat-resistant laboratory glass with ordinary bottle glass.",
-            "Follow local instructions for broken glass and non-container glass."
+            "Do not mix ceramics with ordinary bottle glass.",
+            "Follow local instructions for broken glass."
         ]
     },
 
@@ -102,29 +118,29 @@ GUIDES = {
         "icon": "🥫",
         "subtitle": "Ferrous and non-ferrous materials",
         "stream": "Dry waste",
-        "recyclability": "Many common metal items are recyclable through suitable facilities",
-        "potential": "Recovered metals can be sorted, processed and used as secondary raw materials.",
-        "benefit": "Metal recovery can reduce demand for primary ore extraction and energy-intensive production of virgin metals.",
-        "risk": "Batteries, electronic assemblies, pressurised containers and chemical residues require separate handling.",
-        "science": "Iron and steel are ferrous metals; aluminium and copper are non-ferrous. Sorting methods can include magnets for suitable ferrous metals and eddy-current separators for some non-ferrous metals. The exact process depends on the alloy and item.",
+        "recyclability": "Many common metal items are recyclable through suitable facilities.",
+        "potential": "Recovered metals can be sorted and used as secondary raw materials.",
+        "benefit": "Metal recovery can reduce demand for primary ore extraction.",
+        "risk": "Batteries, electronic assemblies and chemical containers require separate handling.",
+        "science": "Iron and steel are ferrous metals. Aluminium and copper are non-ferrous. Sorting can use magnets and other mechanical separation techniques.",
         "prepare": [
-            "Empty ordinary food and beverage containers where safe and practical.",
-            "Keep metal packaging separate from wet and organic waste.",
-            "Separate aluminium and steel if requested by the collection facility.",
-            "Do not put batteries, electronic equipment or chemical containers into ordinary scrap-metal collection.",
-            "Use designated collection arrangements for large or unusual metal items."
+            "Empty ordinary food and beverage containers where safe.",
+            "Keep metal packaging separate from wet waste.",
+            "Separate aluminium and steel if requested.",
+            "Do not mix batteries or electronic equipment with ordinary scrap.",
+            "Use designated collection for unusual metal items."
         ],
         "process": [
             "Collection and material identification.",
-            "Sorting using manual, magnetic or other mechanical methods.",
-            "Cleaning and size reduction at authorised facilities.",
+            "Sorting using magnetic or mechanical methods.",
+            "Cleaning and size reduction.",
             "Melting and refining appropriate recovered metal.",
-            "Casting or processing into secondary metal products."
+            "Manufacturing secondary metal products."
         ],
         "warnings": [
-            "Do not dismantle electrical or electronic equipment.",
-            "Batteries and chemical containers need designated collection routes.",
-            "Do not place pressurised containers in ordinary scrap-metal batches."
+            "Do not dismantle electrical equipment.",
+            "Batteries need designated collection arrangements.",
+            "Do not put pressurised containers into ordinary scrap batches."
         ]
     },
 
@@ -133,29 +149,29 @@ GUIDES = {
         "icon": "📄",
         "subtitle": "Cellulose-fibre material",
         "stream": "Dry waste",
-        "recyclability": "Many clean paper grades are recyclable",
-        "potential": "Suitable paper can be repulped and its fibres used in recycled paper products.",
-        "benefit": "Fibre recovery can reduce demand for virgin pulp and support more efficient material use.",
-        "risk": "Wet, greasy, laminated or chemically contaminated paper may be unsuitable for conventional paper recycling.",
-        "science": "Paper is formed from a network of cellulose fibres. Recycling disperses suitable paper in water to form pulp. Screening, cleaning and sometimes de-inking prepare the fibres for reuse. Fibre quality can decline over repeated recycling cycles.",
+        "recyclability": "Many clean paper grades are recyclable.",
+        "potential": "Suitable paper can be repulped and used in recycled paper products.",
+        "benefit": "Fibre recovery can reduce demand for virgin pulp.",
+        "risk": "Wet, greasy, laminated or contaminated paper may be unsuitable for conventional recycling.",
+        "science": "Paper is formed from a network of cellulose fibres. Recycling disperses suitable paper in water to form pulp. Fibre quality can decline over repeated recycling cycles.",
         "prepare": [
-            "Keep newspapers, notebooks and office paper dry.",
-            "Remove plastic covers, metal spirals and other non-paper components where practical.",
-            "Separate laminated, wax-coated and thermal paper if the local recycler requests it.",
-            "Keep greasy or food-soiled paper out of clean paper batches.",
+            "Keep newspapers and office paper dry.",
+            "Remove plastic covers and metal spirals where practical.",
+            "Separate laminated and coated paper if requested.",
+            "Keep greasy paper out of clean paper batches.",
             "Store paper in a dry place."
         ],
         "process": [
             "Collection and sorting by paper grade.",
             "Repulping through agitation in water.",
-            "Screening and cleaning to remove contaminants.",
-            "De-inking where required by the paper grade.",
+            "Screening and cleaning.",
+            "De-inking where required.",
             "Sheet formation, pressing and drying."
         ],
         "warnings": [
             "Do not mix wet or mould-contaminated paper with clean recyclables.",
-            "Not all coated, laminated or thermal papers are accepted.",
-            "Follow the local facility's rules for shredded paper."
+            "Not all coated or thermal papers are accepted.",
+            "Follow local instructions for shredded paper."
         ]
     },
 
@@ -164,30 +180,30 @@ GUIDES = {
         "icon": "🧴",
         "subtitle": "Synthetic polymer-based material",
         "stream": "Dry waste",
-        "recyclability": "Depends strongly on polymer type and local facility",
+        "recyclability": "Depends on polymer type and local facility.",
         "potential": "Suitable, correctly sorted plastic can be processed into flakes or recycled polymer feedstock.",
         "benefit": "Appropriate recovery can reduce plastic leakage into ecosystems and demand for some virgin polymer feedstocks.",
-        "risk": "Mixed polymers, multilayer packaging, additives and contamination can make recycling difficult or unsuitable.",
-        "science": "Plastics are polymers made of long molecular chains. Common resin families include PET, HDPE, PVC, LDPE, PP and PS. Their chemistry, additives, colour, form and contamination affect sorting and recycling. A resin code identifies a polymer family; it does not guarantee local recyclability.",
+        "risk": "Mixed polymers, multilayer packaging and contamination can make recycling difficult.",
+        "science": "Plastics are polymers made of long molecular chains. Common families include PET, HDPE, PVC, LDPE, PP and PS. Their chemistry and additives affect recycling. A resin code does not guarantee local recyclability.",
         "prepare": [
-            "Check the packaging resin identification mark where available.",
-            "Empty containers and remove remaining product residues where practical.",
-            "Separate different plastic types if required by the collection system.",
+            "Check the resin identification mark where available.",
+            "Empty containers where practical.",
+            "Separate different plastic types if required.",
             "Remove detachable non-plastic components where practical.",
-            "Keep accepted plastic packaging reasonably clean and dry."
+            "Keep accepted packaging reasonably clean and dry."
         ],
         "process": [
             "Collection and sorting by polymer type.",
-            "Removal of non-plastic contaminants.",
+            "Removal of contaminants.",
             "Shredding into flakes.",
-            "Washing and drying suitable material.",
-            "Extrusion and pelletisation where the polymer and process permit."
+            "Washing and drying.",
+            "Extrusion and pelletisation where suitable."
         ],
         "warnings": [
-            "A resin identification code does not guarantee acceptance by a local recycler.",
-            "Do not burn plastics; combustion can release harmful pollutants.",
-            "Keep chemical containers, batteries and electronic components out of ordinary plastic recycling.",
-            "Multilayer and mixed-material packaging may require a specialised route."
+            "A resin code does not guarantee acceptance by a local recycler.",
+            "Do not burn plastics.",
+            "Keep chemical containers and batteries out of ordinary plastic recycling.",
+            "Multilayer packaging may need specialised treatment."
         ]
     },
 
@@ -196,35 +212,35 @@ GUIDES = {
         "icon": "🗑️",
         "subtitle": "Requires further identification",
         "stream": "Do not infer stream from this AI label",
-        "recyclability": "Unknown until composition and local options are assessed",
-        "potential": "Some objects classified as residual may contain recoverable components; others require specialised treatment.",
-        "benefit": "Further sorting can recover suitable materials and reduce the amount requiring final disposal.",
-        "risk": "Treating unidentified items as ordinary residual waste can mishandle batteries, chemicals, e-waste or sanitary waste.",
-        "science": "This is a broad visual model class, not a chemical or legal waste classification. Appearance alone cannot establish composition, contamination, hazard status or the correct treatment route.",
+        "recyclability": "Unknown until composition and local options are assessed.",
+        "potential": "Some objects classified as residual may contain recoverable components.",
+        "benefit": "Further sorting can recover suitable materials and reduce final disposal.",
+        "risk": "Unidentified items may require specialised handling.",
+        "science": "This is a broad visual model class, not a chemical or legal waste classification. Appearance alone cannot establish composition or hazard status.",
         "prepare": [
-            "Inspect the item and packaging for material and hazard information.",
-            "Separate clearly identifiable recyclable components only where safe and practical.",
+            "Inspect the item and packaging for material information.",
+            "Separate identifiable recyclable components only where safe.",
             "Keep food and garden waste in the wet-waste stream.",
             "Identify sanitary and special-care waste separately.",
-            "Ask the authorised municipal collector about unidentified or unusual items."
+            "Ask the authorised collector about unusual items."
         ],
         "process": [
             "Secondary sorting and material identification.",
             "Recovery of suitable recyclable fractions.",
-            "Separate biological treatment for suitable organic fractions.",
-            "Authorised treatment for special or hazardous fractions.",
-            "Final disposal only through permitted facilities for the remaining residual fraction."
+            "Separate treatment of suitable organic fractions.",
+            "Authorised treatment for special waste.",
+            "Permitted disposal of remaining residual waste."
         ],
         "warnings": [
-            "Do not assume this label includes batteries, medicines, chemicals, e-waste or sanitary waste.",
+            "Do not assume this label includes batteries, chemicals or e-waste.",
             "Do not openly dump or burn unidentified waste.",
-            "The model's 'trash' label is not proof that an item is non-recyclable."
+            "The AI label does not prove an item is non-recyclable."
         ]
     }
 }
 
 # ============================================================
-# STYLE
+# STYLING
 # ============================================================
 
 st.markdown("""
@@ -331,6 +347,7 @@ h1, h2, h3 {
     border: 1px solid #234A35;
     padding: 17px;
     border-radius: 14px;
+    min-height: 95px;
 }
 
 .metric-value {
@@ -382,7 +399,7 @@ footer {
 """, unsafe_allow_html=True)
 
 # ============================================================
-# MODEL + CATEGORY LOADING
+# MODEL LOADING
 # ============================================================
 
 @st.cache_resource
@@ -425,7 +442,7 @@ def preprocess_image(image):
 
     arr = np.asarray(image, dtype=np.float32)
 
-    # Must match the preprocessing used during model training.
+    # Must match preprocessing used during model training.
     arr = tf.keras.applications.mobilenet_v2.preprocess_input(arr)
 
     return np.expand_dims(arr, axis=0)
@@ -442,8 +459,6 @@ def classify_image(image, model, categories):
             "Model output count does not match category count."
         )
 
-    # Convert logits to probabilities only when outputs
-    # do not already look like probabilities.
     if np.any(raw < 0) or not np.isclose(raw.sum(), 1.0, atol=0.02):
         raw = tf.nn.softmax(raw).numpy()
 
@@ -463,6 +478,22 @@ def classify_image(image, model, categories):
 
 
 # ============================================================
+# REUSABLE METRIC CARD
+# ============================================================
+
+def metric_card(value, label):
+    st.markdown(
+        f"""
+        <div class="metric">
+            <div class="metric-value">{value}</div>
+            <div class="metric-label">{label}</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+# ============================================================
 # HERO
 # ============================================================
 
@@ -473,7 +504,7 @@ st.markdown(f"""
     <div class="hero-subtitle">
         Turning artificial intelligence into intelligent environmental action.
         <br>
-        Identify. Understand. Dispose responsibly.
+        Identify. Understand. Track. Improve.
     </div>
     <div class="quote-box">
         "{DAILY_QUOTE}"
@@ -489,25 +520,18 @@ st.markdown(
 
 a, b, c = st.columns(3)
 
-for col, value, label in [
-    (a, "06", "Waste Categories"),
-    (b, "CNN", "Deep Learning Architecture"),
-    (c, "3.0", "Environmental Intelligence")
-]:
-    with col:
-        st.markdown(
-            f"""
-            <div class="metric">
-                <div class="metric-value">{value}</div>
-                <div class="metric-label">{label}</div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+with a:
+    metric_card("06", "Waste Categories")
+
+with b:
+    metric_card("CNN", "Deep Learning Architecture")
+
+with c:
+    metric_card("4.0", "Waste Audit & Analytics")
 
 
 # ============================================================
-# UPLOAD + CLASSIFICATION
+# IMAGE UPLOAD
 # ============================================================
 
 st.write("")
@@ -520,8 +544,7 @@ st.markdown(
 st.markdown("### Upload a waste sample")
 
 st.caption(
-    "Upload a clear image of one waste item. "
-    "The AI predicts one of the classes in its training dataset."
+    "Upload a clear image of one waste item for AI classification."
 )
 
 uploaded = st.file_uploader(
@@ -529,11 +552,21 @@ uploaded = st.file_uploader(
     type=["jpg", "jpeg", "png"]
 )
 
+weight = st.number_input(
+    "Optional waste weight (kg)",
+    min_value=0.0,
+    max_value=100000.0,
+    value=0.0,
+    step=0.1,
+    format="%.2f",
+    help="Enter the approximate mass of the item or batch."
+)
+
 if uploaded is not None:
 
     image = Image.open(uploaded).convert("RGB")
 
-    left, right = st.columns([1, 1], gap="large")
+    left, right = st.columns(2, gap="large")
 
     with left:
         st.image(
@@ -562,6 +595,7 @@ if uploaded is not None:
         "♻️ ANALYSE WASTE IMAGE",
         use_container_width=True
     ):
+
         try:
             with st.spinner("Processing image through EcoSort AI..."):
 
@@ -574,32 +608,47 @@ if uploaded is not None:
                     categories
                 )
 
-            st.session_state["eco_result"] = {
-                "category": category,
-                "confidence": confidence,
-                "top": top
-            }
+                timestamp = datetime.now()
+
+                guide = GUIDES.get(category)
+
+                scan_record = {
+                    "Scan ID": len(st.session_state.scan_history) + 1,
+                    "Date": timestamp.strftime("%Y-%m-%d"),
+                    "Time": timestamp.strftime("%H:%M:%S"),
+                    "Category": category.capitalize(),
+                    "Confidence (%)": round(confidence, 2),
+                    "Weight (kg)": round(float(weight), 2)
+                }
+
+                # Add a record only when the user clicks Analyse.
+                st.session_state.scan_history.append(scan_record)
+
+                st.session_state.eco_result = {
+                    "category": category,
+                    "confidence": confidence,
+                    "top": top,
+                    "weight": float(weight),
+                    "timestamp": timestamp
+                }
 
         except FileNotFoundError as e:
-            st.error(
-                f"Required model or category file missing: {e}"
-            )
+            st.error(f"Required model or category file missing: {e}")
 
         except Exception as e:
             st.error(f"Classification error: {e}")
 
 
 # ============================================================
-# RESULTS + ENVIRONMENTAL INTELLIGENCE
+# CLASSIFICATION RESULT
 # ============================================================
 
-if "eco_result" in st.session_state:
+if st.session_state.eco_result is not None:
 
-    result = st.session_state["eco_result"]
+    result = st.session_state.eco_result
 
     category = result["category"]
     confidence = result["confidence"]
-
     guide = GUIDES.get(category)
 
     st.divider()
@@ -633,10 +682,7 @@ if "eco_result" in st.session_state:
         """, unsafe_allow_html=True)
 
     else:
-        st.warning(
-            f"Predicted class: {category}. "
-            "No guide is configured for this label."
-        )
+        st.warning(f"Predicted class: {category}. No guide is configured.")
 
     st.markdown("### Classification confidence")
 
@@ -644,32 +690,30 @@ if "eco_result" in st.session_state:
         min(max(confidence / 100, 0.0), 1.0)
     )
 
-    st.markdown(
-        f"**{confidence:.2f}%** model output score"
-    )
+    st.markdown(f"**{confidence:.2f}%** model output score")
 
     st.caption(
         "This score is not a guarantee of correctness "
-        "and is not necessarily a calibrated probability."
+        "and may not be a calibrated probability."
     )
 
     st.markdown("### Top predictions")
 
     for label, score in result["top"]:
+        st.write(f"**{label.capitalize()} — {score:.2f}%**")
+        st.progress(min(max(score / 100, 0.0), 1.0))
 
-        st.write(
-            f"**{label.capitalize()} — {score:.2f}%**"
-        )
 
-        st.progress(
-            min(max(score / 100, 0.0), 1.0)
-        )
+# ============================================================
+# ENVIRONMENTAL IMPACT DASHBOARD
+# ============================================================
+
+if st.session_state.eco_result is not None:
+
+    result = st.session_state.eco_result
+    guide = GUIDES.get(result["category"])
 
     if guide:
-
-        # ----------------------------------------------------
-        # ENVIRONMENTAL IMPACT DASHBOARD
-        # ----------------------------------------------------
 
         st.divider()
 
@@ -680,14 +724,9 @@ if "eco_result" in st.session_state:
 
         st.markdown("## 🌍 Environmental Impact Dashboard")
 
-        st.write(
-            "Explore the potential resource value and environmental "
-            "considerations of this material."
-        )
+        x, y = st.columns(2)
 
-        m1, m2 = st.columns(2)
-
-        with m1:
+        with x:
             st.markdown(
                 f"""
                 <div class="impact-card">
@@ -699,16 +738,13 @@ if "eco_result" in st.session_state:
                 unsafe_allow_html=True
             )
 
-        with m2:
+        with y:
             st.markdown(
                 """
                 <div class="impact-card">
                     <div class="section-label">RECOVERY POTENTIAL</div>
                     <h3>Facility-dependent</h3>
-                    <p>
-                        Actual recovery depends on composition,
-                        cleanliness and local processing access.
-                    </p>
+                    <p>Actual recovery depends on composition, cleanliness and local processing access.</p>
                 </div>
                 """,
                 unsafe_allow_html=True
@@ -723,116 +759,47 @@ if "eco_result" in st.session_state:
         st.markdown("### Improper disposal considerations")
         st.warning(guide["risk"])
 
-        # ----------------------------------------------------
-        # OPTIONAL WEIGHT-BASED SCENARIO ESTIMATE
-        # ----------------------------------------------------
+        st.markdown("### ⚖️ Quantity-based estimate")
 
-        st.markdown("### ⚖️ Optional quantity-based estimate")
-
-        st.caption(
-            "Enter the approximate mass of the item or batch. "
-            "Leave this blank if you do not know its weight."
-        )
-
-        weight = st.number_input(
-            "Waste weight (kg)",
-            min_value=0.0,
-            max_value=100000.0,
-            value=0.0,
-            step=0.1,
-            format="%.2f",
-            help=(
-                "Use the mass of the waste being assessed, "
-                "not the weight of its packaging or container."
-            )
-        )
-
-        if weight > 0:
+        if result["weight"] > 0:
 
             recovery_pct = st.slider(
-                "Assumed recoverable fraction for this scenario (%)",
+                "Assumed recoverable fraction (%)",
                 min_value=0,
                 max_value=100,
                 value=70,
                 step=5,
-                help=(
-                    "This is a user-selected what-if assumption, "
-                    "not a measured recycling rate or a guarantee of recovery."
-                )
+                key="current_recovery_pct"
             )
 
-            recoverable = weight * recovery_pct / 100
-            remaining = weight - recoverable
+            recoverable = result["weight"] * recovery_pct / 100
+            remaining = result["weight"] - recoverable
 
-            x, y = st.columns(2)
+            p, q = st.columns(2)
 
-            with x:
-                st.markdown(
-                    f"""
-                    <div class="metric">
-                        <div class="metric-value">{recoverable:.2f} kg</div>
-                        <div class="metric-label">
-                            Illustrative potentially recoverable mass
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
+            with p:
+                metric_card(f"{recoverable:.2f} kg", "Illustrative potentially recoverable mass")
 
-            with y:
-                st.markdown(
-                    f"""
-                    <div class="metric">
-                        <div class="metric-value">{remaining:.2f} kg</div>
-                        <div class="metric-label">
-                            Mass outside assumed recovery fraction
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
+            with q:
+                metric_card(f"{remaining:.2f} kg", "Outside assumed recovery fraction")
 
             st.progress(recovery_pct / 100)
 
             st.caption(
-                f"Scenario arithmetic: {weight:.2f} kg × "
-                f"{recovery_pct}% = {recoverable:.2f} kg. "
-                "This is a planning illustration only. It does not measure "
-                "actual recovery, avoided emissions, energy savings or "
-                "landfill diversion."
+                "This is a user-selected scenario assumption, "
+                "not a measured recycling rate or a guarantee of recovery."
             )
-
-            st.markdown("**Scenario breakdown**")
-
-            chart_data = pd.DataFrame(
-                {
-                    "Mass (kg)": [recoverable, remaining]
-                },
-                index=[
-                    "Assumed recoverable",
-                    "Outside assumed recovery"
-                ]
-            )
-
-            st.bar_chart(chart_data)
 
         else:
-
             st.info(
-                "Add a weight above to activate the illustrative "
-                "mass-recovery calculator. The rest of the environmental "
-                "dashboard works without it."
+                "No weight was entered for this scan. "
+                "The environmental dashboard works without it."
             )
 
         st.caption(
             "No CO₂-equivalent savings are calculated because those depend "
-            "on exact material subtype, local processing route, transport "
-            "and energy mix."
+            "on material subtype, local processing route, transport and energy mix."
         )
-
-        # ----------------------------------------------------
-        # SCIENTIFIC DISPOSAL GUIDANCE
-        # ----------------------------------------------------
 
         st.divider()
 
@@ -868,15 +835,176 @@ if "eco_result" in st.session_state:
         st.info(
             "The Solid Waste Management Rules, 2026 provide for "
             "four-stream segregation at source: wet waste, dry waste, "
-            "sanitary waste and special-care waste. Paper, plastic, glass "
-            "and metal are examples of dry waste. Batteries, medicines, "
-            "certain bulbs, paint containers and other designated items "
-            "require special-care handling. This AI's six visual labels "
-            "are not a substitute for those legal waste streams. Follow "
-            "instructions from the authorised local collector and "
-            "designated facilities."
+            "sanitary waste and special-care waste. The six visual labels "
+            "used by this AI are not a substitute for those legal waste "
+            "streams. Follow instructions from authorised local collectors."
         )
 
+
+# ============================================================
+# 05 / WASTE AUDIT & SCAN HISTORY
+# ============================================================
+
+st.divider()
+
+st.markdown(
+    '<div class="section-label">05 / WASTE AUDIT & ANALYTICS</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown("## 📊 Waste Audit Dashboard")
+
+history = st.session_state.scan_history
+
+if len(history) == 0:
+
+    st.info(
+        "No scan records yet. Analyse your first waste image "
+        "to start building your waste audit."
+    )
+
+else:
+
+    df = pd.DataFrame(history)
+
+    total_scans = len(df)
+    total_weight = df["Weight (kg)"].sum()
+
+    category_counts = df["Category"].value_counts()
+
+    most_common = (
+        category_counts.index[0]
+        if len(category_counts) > 0
+        else "None"
+    )
+
+    average_confidence = df["Confidence (%)"].mean()
+
+    # --------------------------------------------------------
+    # SUMMARY METRICS
+    # --------------------------------------------------------
+
+    st.markdown("### Audit overview")
+
+    a, b = st.columns(2)
+    c, d = st.columns(2)
+
+    with a:
+        metric_card(total_scans, "Total items scanned")
+
+    with b:
+        metric_card(f"{total_weight:.2f} kg", "Total recorded weight")
+
+    with c:
+        metric_card(most_common, "Most detected category")
+
+    with d:
+        metric_card(f"{average_confidence:.2f}%", "Average model score")
+
+    # --------------------------------------------------------
+    # CATEGORY DISTRIBUTION
+    # --------------------------------------------------------
+
+    st.markdown("### Waste category distribution")
+
+    category_data = (
+        df["Category"]
+        .value_counts()
+        .reindex(
+            ["Cardboard", "Glass", "Metal", "Paper", "Plastic", "Trash"],
+            fill_value=0
+        )
+    )
+
+    st.bar_chart(category_data)
+
+    st.caption(
+        "The chart shows the number of recorded scans in each category."
+    )
+
+    # --------------------------------------------------------
+    # SCAN ACTIVITY TIMELINE
+    # --------------------------------------------------------
+
+    st.markdown("### Scan activity timeline")
+
+    timeline = (
+        df.groupby("Date")
+        .size()
+        .reset_index(name="Scans")
+    )
+
+    timeline = timeline.set_index("Date")
+
+    st.line_chart(timeline)
+
+    # --------------------------------------------------------
+    # CATEGORY WEIGHT ANALYSIS
+    # --------------------------------------------------------
+
+    st.markdown("### Recorded weight by category")
+
+    weight_data = (
+        df.groupby("Category")["Weight (kg)"]
+        .sum()
+        .sort_values(ascending=False)
+    )
+
+    st.bar_chart(weight_data)
+
+    st.caption(
+        "Only weights entered by the user are included. "
+        "Zero-weight scans are still included in item counts."
+    )
+
+    # --------------------------------------------------------
+    # SCAN HISTORY TABLE
+    # --------------------------------------------------------
+
+    st.markdown("### Complete scan history")
+
+    st.dataframe(
+        df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # --------------------------------------------------------
+    # CSV EXPORT
+    # --------------------------------------------------------
+
+    st.markdown("### Export your audit report")
+
+    csv_data = df.to_csv(index=False).encode("utf-8")
+
+    st.download_button(
+        label="⬇️ DOWNLOAD SCAN HISTORY (CSV)",
+        data=csv_data,
+        file_name="EcoSort_AI_Waste_Audit.csv",
+        mime="text/csv",
+        use_container_width=True
+    )
+
+    # --------------------------------------------------------
+    # CLEAR HISTORY
+    # --------------------------------------------------------
+
+    st.markdown("### History management")
+
+    confirm_clear = st.checkbox(
+        "I understand that clearing history will remove all current session records."
+    )
+
+    if st.button(
+        "🗑️ CLEAR SCAN HISTORY",
+        use_container_width=True,
+        disabled=not confirm_clear
+    ):
+
+        st.session_state.scan_history = []
+        st.session_state.eco_result = None
+
+        st.rerun()
 
 
 # ============================================================
