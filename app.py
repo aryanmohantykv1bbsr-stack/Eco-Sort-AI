@@ -229,6 +229,7 @@ st.markdown("""
     </p>
 </div>
 """, unsafe_allow_html=True)
+# ---------------- UPLOAD SECTION ----------------
 
 # ---------------- UPLOAD SECTION ----------------
 
