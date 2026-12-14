@@ -1340,24 +1340,24 @@ with st.sidebar:
 
                 
                 with st.spinner("EcoBot is thinking... 🤖"):
-                    try:
-                        reply = generate_ecobot_reply(
-                            user_prompt.strip()
-                        )
-                    except Exception as e:
-                        st.error(
-                            f"EcoBot diagnostic: {type(e).__name__}: {str(e)[:300]}"
-                        )
+    try:
+        reply = generate_ecobot_reply(
+            user_prompt.strip()
+        )
+    except Exception as e:
+        st.error(
+            f"EcoBot diagnostic: {type(e).__name__}: {str(e)[:300]}"
+        )
 
-                        reply = (
-                            "Oops! I couldn't connect to my AI "
-                            "service just now. Please try again. 💚"
-                        )
+        reply = (
+            "Oops! I couldn't connect to my AI "
+            "service just now. Please try again. 💚"
+        )
 
-                    st.session_state.ecobot_messages.append({
-                        "role": "assistant",
-                        "content": reply
-                    })
+    st.session_state.ecobot_messages.append({
+        "role": "assistant",
+        "content": reply
+    })
 
                     
 except Exception as e:
