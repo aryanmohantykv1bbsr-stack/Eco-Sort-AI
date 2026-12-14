@@ -58,8 +58,10 @@ if "eco_result" not in st.session_state:
 
 if "navigation" not in st.session_state:
     st.session_state.navigation = "Overview"
-    if "ecobot_messages" not in st.session_state:
+    
+if "ecobot_messages" not in st.session_state:
     st.session_state.ecobot_messages = []
+
 
 
 # ============================================================
