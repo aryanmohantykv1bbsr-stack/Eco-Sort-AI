@@ -1342,6 +1342,7 @@ if navigation == "Overview":
             hide_index=True
         )
 
+    
     else:
         st.info(
             "Your recent scans will appear here. "
@@ -1351,12 +1352,11 @@ if navigation == "Overview":
     def open_ai_scanner():
         st.session_state.navigation = "AI Scanner"
 
-
-st.button(
-    "OPEN AI SCANNER  →",
-    use_container_width=True,
-    on_click=open_ai_scanner
-)
+    st.button(
+        "OPEN AI SCANNER  →",
+        use_container_width=True,
+        on_click=open_ai_scanner
+    )
 
 
 # ============================================================
@@ -1368,6 +1368,7 @@ elif navigation == "AI Scanner":
     page_header(
         "INTELLIGENT CLASSIFICATION / IMAGE INPUT",
         "AI Waste Scanner.",
+
         "Upload an image and let the EcoSort classification model analyse it."
     )
 
