@@ -1349,7 +1349,7 @@ if navigation == "Overview":
         )
 
     def open_ai_scanner():
-    st.session_state.navigation = "AI Scanner"
+        st.session_state.navigation = "AI Scanner"
 
 
 st.button(
