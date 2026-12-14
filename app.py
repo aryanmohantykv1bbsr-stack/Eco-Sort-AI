@@ -4,12 +4,15 @@ import tensorflow as tf
 import numpy as np
 import json
 import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
 from datetime import date, datetime
 from PIL import Image
 import html
 
 # ============================================================
-# ECOSORT AI 5.0 - PREMIUM ENVIRONMENTAL INTELLIGENCE
+# ECOSORT AI 6.0 - PREMIUM ENVIRONMENTAL INTELLIGENCE
+# Interactive Neon Analytics Edition
 # ============================================================
 
 st.set_page_config(
@@ -27,6 +30,19 @@ CATEGORIES = [
     "Cardboard", "Glass", "Metal",
     "Paper", "Plastic", "Trash"
 ]
+
+CHART_COLORS = {
+    "Cardboard": "#34D399",
+    "Glass": "#60A5FA",
+    "Metal": "#A78BFA",
+    "Paper": "#FBBF24",
+    "Plastic": "#F472B6",
+    "Trash": "#94A3B8"
+}
+
+CHART_BG = "#101B16"
+CHART_TEXT = "#C8DED0"
+CHART_GRID = "rgba(143,169,154,0.13)"
 
 # ============================================================
 # SESSION STATE
@@ -551,75 +567,6 @@ hr {
     border-color: #233B2D;
 }
 
-/* DONUT CHART */
-
-.donut-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 28px;
-    flex-wrap: wrap;
-    padding: 15px 0;
-}
-
-.donut {
-    width: 185px;
-    height: 185px;
-    border-radius: 50%;
-    position: relative;
-    flex-shrink: 0;
-}
-
-.donut-hole {
-    position: absolute;
-    inset: 29px;
-    background: #122019;
-    border-radius: 50%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.donut-total {
-    color: #ECFDF5;
-    font-size: 28px;
-    font-weight: 800;
-    font-family: 'Space Grotesk';
-}
-
-.donut-label {
-    color: #8FA99A;
-    font-size: 10px;
-    letter-spacing: 1px;
-}
-
-.legend {
-    min-width: 180px;
-}
-
-.legend-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin: 10px 0;
-    font-size: 12px;
-    color: #B7CDBE;
-}
-
-.legend-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-
-.legend-value {
-    margin-left: auto;
-    color: #ECFDF5;
-    font-weight: 700;
-}
-
 /* FOOTER */
 
 .app-footer {
@@ -645,10 +592,6 @@ hr {
 @media(max-width: 700px) {
     .hero-panel {
         padding: 23px;
-    }
-    .donut {
-        width: 155px;
-        height: 155px;
     }
 }
 </style>
@@ -805,67 +748,390 @@ def render_footer():
     """, unsafe_allow_html=True)
 
 
+# ============================================================
+# PLOTLY CHART LAYOUT
+# ============================================================
+
+def apply_chart_layout(fig, height=390):
+    fig.update_layout(
+        height=height,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(
+            family="DM Sans",
+            color=CHART_TEXT,
+            size=12
+        ),
+        margin=dict(l=20, r=20, t=65, b=35),
+        legend=dict(
+            bgcolor="rgba(0,0,0,0)",
+            font=dict(color=CHART_TEXT),
+            orientation="h",
+            yanchor="bottom",
+            y=-0.22,
+            xanchor="center",
+            x=0.5
+        ),
+        hoverlabel=dict(
+            bgcolor="#13231B",
+            bordercolor="#34D399",
+            font=dict(color="#ECFDF5", family="DM Sans")
+        )
+    )
+
+    fig.update_xaxes(
+        showgrid=False,
+        zeroline=False,
+        color="#8FA99A",
+        linecolor="#294333"
+    )
+
+    fig.update_yaxes(
+        showgrid=True,
+        gridcolor=CHART_GRID,
+        zeroline=False,
+        color="#8FA99A",
+        linecolor="#294333"
+    )
+
+    return fig
+
+
+# ============================================================
+# INTERACTIVE NEON DONUT CHART
+# ============================================================
+
 def render_donut(data):
-    colors = [
-        "#34D399", "#60A5FA", "#A78BFA",
-        "#FBBF24", "#F472B6", "#94A3B8"
-    ]
+
+    chart_data = (
+        data[data > 0]
+        .rename_axis("Category")
+        .reset_index(name="Scans")
+    )
 
     total = int(data.sum())
 
-    if total == 0:
+    if chart_data.empty:
         st.info("No category data available yet.")
         return
 
-    segments = []
-    legend = []
-    current = 0
+    fig = go.Figure(
+        data=[
+            go.Pie(
+                labels=chart_data["Category"],
+                values=chart_data["Scans"],
+                hole=0.66,
+                sort=False,
+                direction="clockwise",
+                marker=dict(
+                    colors=[
+                        CHART_COLORS.get(category, "#34D399")
+                        for category in chart_data["Category"]
+                    ],
+                    line=dict(
+                        color="#101B16",
+                        width=4
+                    )
+                ),
+                textinfo="percent",
+                textposition="inside",
+                textfont=dict(
+                    color="#FFFFFF",
+                    size=13,
+                    family="DM Sans"
+                ),
+                hovertemplate=(
+                    "<b>%{label}</b><br>"
+                    "Scans: %{value}<br>"
+                    "Share: %{percent}"
+                    "<extra></extra>"
+                )
+            )
+        ]
+    )
 
-    for i, (name, value) in enumerate(data.items()):
-        if value <= 0:
-            continue
-
-        percentage = value / total * 100
-        next_value = current + percentage
-
-        segments.append(
-            f"{colors[i]} {current:.2f}% {next_value:.2f}%"
+    fig.update_layout(
+        title=dict(
+            text="WASTE CATEGORY DISTRIBUTION",
+            x=0.02,
+            font=dict(
+                size=13,
+                color="#6EE7B7",
+                family="Space Grotesk"
+            )
+        ),
+        annotations=[
+            dict(
+                text=(
+                    f"<b>{total}</b>"
+                    "<br><span style='font-size:10px;"
+                    "color:#8FA99A'>TOTAL SCANS</span>"
+                ),
+                x=0.5,
+                y=0.5,
+                showarrow=False,
+                font=dict(
+                    size=25,
+                    color="#ECFDF5",
+                    family="Space Grotesk"
+                )
+            )
+        ],
+        showlegend=True,
+        height=390,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(
+            color=CHART_TEXT,
+            family="DM Sans"
+        ),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=-0.15,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=11, color=CHART_TEXT)
+        ),
+        margin=dict(l=10, r=10, t=65, b=55),
+        hoverlabel=dict(
+            bgcolor="#13231B",
+            bordercolor="#34D399",
+            font=dict(color="#ECFDF5")
         )
+    )
 
-        legend.append(
-            f"""
-            <div class="legend-row">
-                <span class="legend-dot"
-                    style="background:{colors[i]}"></span>
-                <span>{html.escape(str(name))}</span>
-                <span class="legend-value">{int(value)}</span>
-            </div>
-            """
+    st.markdown('<div class="panel">', unsafe_allow_html=True)
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True,
+        theme=None,
+        config={
+            "displayModeBar": False,
+            "responsive": True
+        },
+        key="neon_donut_chart"
+    )
+
+    st.markdown('</div>', unsafe_allow_html=True)
+
+
+# ============================================================
+# INTERACTIVE NEON DOT GRAPH
+# ============================================================
+
+def render_scan_dot_plot(data):
+
+    if data.empty:
+        st.info("No scan data available for the dot graph.")
+        return
+
+    plot_df = data.copy().reset_index(drop=True)
+
+    plot_df["Scan Number"] = np.arange(1, len(plot_df) + 1)
+
+    plot_df["Category"] = (
+        plot_df["Category"].astype(str)
+    )
+
+    plot_df["Confidence (%)"] = pd.to_numeric(
+        plot_df["Confidence (%)"],
+        errors="coerce"
+    ).fillna(0)
+
+    plot_df["Weight (kg)"] = pd.to_numeric(
+        plot_df["Weight (kg)"],
+        errors="coerce"
+    ).fillna(0)
+
+    fig = px.scatter(
+        plot_df,
+        x="Scan Number",
+        y="Confidence (%)",
+        color="Category",
+        hover_data={
+            "Scan Number": True,
+            "Category": True,
+            "Confidence (%)": ":.2f",
+            "Weight (kg)": ":.2f",
+            "Date": True,
+            "Time": True
+        },
+        color_discrete_map=CHART_COLORS,
+        category_orders={"Category": CATEGORIES}
+    )
+
+    fig.update_traces(
+        marker=dict(
+            size=14,
+            opacity=0.95,
+            line=dict(
+                color="#E8FFF2",
+                width=1.2
+            )
+        ),
+        hovertemplate=(
+            "<b>Scan #%{x}</b><br>"
+            "Category: %{legendgroup}<br>"
+            "Model score: %{y:.2f}%"
+            "<extra></extra>"
         )
+    )
 
-        current = next_value
+    fig.update_layout(
+        title=dict(
+            text="SCAN CONFIDENCE DOT MAP",
+            x=0.02,
+            font=dict(
+                size=13,
+                color="#6EE7B7",
+                family="Space Grotesk"
+            )
+        ),
+        xaxis_title="Scan sequence",
+        yaxis_title="Model output score (%)",
+        hovermode="closest"
+    )
 
-    gradient = ", ".join(segments)
+    fig.update_yaxes(
+        range=[0, 100],
+        dtick=20
+    )
 
-    st.markdown(
-        f"""
-        <div class="panel">
-            <div class="panel-label">CATEGORY DISTRIBUTION</div>
-            <div class="donut-wrap">
-                <div class="donut"
-                    style="background:conic-gradient({gradient});">
-                    <div class="donut-hole">
-                        <div class="donut-total">{total}</div>
-                        <div class="donut-label">TOTAL SCANS</div>
-                    </div>
-                </div>
-                <div class="legend">
-                    {''.join(legend)}
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
+    apply_chart_layout(fig, height=430)
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True,
+        theme=None,
+        config={
+            "displayModeBar": True,
+            "displaylogo": False,
+            "scrollZoom": False,
+            "responsive": True
+        },
+        key="scan_dot_graph"
+    )
+
+    st.caption(
+        "Each point represents one recorded scan. "
+        "Colour identifies the predicted category. "
+        "Hover over a point for its scan details."
+    )
+
+
+# ============================================================
+# INTERACTIVE NEON LINE GRAPH
+# ============================================================
+
+def render_scan_line_chart(data):
+
+    if data.empty:
+        st.info("No scan activity available for the line graph.")
+        return
+
+    timeline = (
+        data.groupby("Date")
+        .size()
+        .reset_index(name="Scans")
+    )
+
+    timeline["Date"] = pd.to_datetime(
+        timeline["Date"],
+        errors="coerce"
+    )
+
+    timeline = (
+        timeline.dropna(subset=["Date"])
+        .sort_values("Date")
+    )
+
+    if timeline.empty:
+        st.info("No valid dates available for the timeline.")
+        return
+
+    fig = go.Figure()
+
+    # Subtle wider line underneath for a neon-like glow effect.
+    fig.add_trace(
+        go.Scatter(
+            x=timeline["Date"],
+            y=timeline["Scans"],
+            mode="lines",
+            line=dict(
+                color="rgba(52,211,153,0.18)",
+                width=12
+            ),
+            hoverinfo="skip",
+            showlegend=False
+        )
+    )
+
+    # Main interactive line.
+    fig.add_trace(
+        go.Scatter(
+            x=timeline["Date"],
+            y=timeline["Scans"],
+            mode="lines+markers",
+            name="Daily scans",
+            line=dict(
+                color="#34D399",
+                width=3,
+                shape="spline"
+            ),
+            marker=dict(
+                color="#6EE7B7",
+                size=10,
+                line=dict(
+                    color="#ECFDF5",
+                    width=1.5
+                )
+            ),
+            fill="tozeroy",
+            fillcolor="rgba(52,211,153,0.07)",
+            hovertemplate=(
+                "<b>%{x|%d %b %Y}</b><br>"
+                "Total scans: %{y}"
+                "<extra></extra>"
+            )
+        )
+    )
+
+    fig.update_layout(
+        title=dict(
+            text="DAILY SCAN ACTIVITY",
+            x=0.02,
+            font=dict(
+                size=13,
+                color="#6EE7B7",
+                family="Space Grotesk"
+            )
+        ),
+        xaxis_title="Date",
+        yaxis_title="Number of scans",
+        hovermode="x unified",
+        showlegend=False
+    )
+
+    apply_chart_layout(fig, height=410)
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True,
+        theme=None,
+        config={
+            "displayModeBar": True,
+            "displaylogo": False,
+            "scrollZoom": False,
+            "responsive": True
+        },
+        key="scan_activity_line"
+    )
+
+    st.caption(
+        "The line represents the number of recorded scans per day. "
+        "Only dates with recorded scans appear."
     )
 
 
@@ -934,7 +1200,7 @@ with st.sidebar:
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    st.caption("EcoSort AI 5.0")
+    st.caption("EcoSort AI 6.0")
     st.caption("Designed & Developed by Aryan Mohanty")
 
 
@@ -1054,7 +1320,7 @@ if navigation == "Overview":
         st.markdown("""
         <div class="panel">
             <div class="panel-label">PROJECT IDENTITY</div>
-            <h3>EcoSort AI 5.0</h3>
+            <h3>EcoSort AI 6.0</h3>
             <p>Intelligent identification. Responsible decisions.
             Better resource management.</p>
             <div style="color:#34D399;font-size:11px;
@@ -1478,47 +1744,104 @@ elif navigation == "Waste Audit":
 
         st.divider()
 
+        # ----------------------------------------
+        # GRAPH 1: INTERACTIVE NEON DONUT
+        # ----------------------------------------
+
         category_data = (
             df["Category"]
             .value_counts()
             .reindex(CATEGORIES, fill_value=0)
         )
 
-        left, right = st.columns([1.1, 1], gap="large")
+        st.markdown("## 01 / Category distribution")
 
-        with left:
-            render_donut(category_data)
-
-        with right:
-
-            st.markdown("""
-            <div class="panel">
-                <div class="panel-label">AUDIT SUMMARY</div>
-                <h3>Waste activity overview</h3>
-                <p>Use these statistics to understand
-                the distribution of your recorded scans.</p>
-            </div>
-            """, unsafe_allow_html=True)
-
-            st.markdown("### Category counts")
-
-            st.bar_chart(category_data)
+        render_donut(category_data)
 
         st.divider()
 
-        st.markdown("### Scan activity timeline")
+        # ----------------------------------------
+        # GRAPH 2: INTERACTIVE NEON DOT GRAPH
+        # ----------------------------------------
 
-        timeline = (
-            df.groupby("Date")
-            .size()
-            .reset_index(name="Scans")
+        st.markdown("## 02 / Scan confidence dot graph")
+
+        st.markdown("""
+        <div class="panel">
+            <div class="panel-label">SCAN-LEVEL ANALYTICS</div>
+            <h3>Every scan. One data point.</h3>
+            <p>Compare model output scores across your recorded
+            classification activity. Different colours represent
+            different predicted categories.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        render_scan_dot_plot(df)
+
+        st.divider()
+
+        # ----------------------------------------
+        # GRAPH 3: INTERACTIVE NEON LINE GRAPH
+        # ----------------------------------------
+
+        st.markdown("## 03 / Scan activity timeline")
+
+        st.markdown("""
+        <div class="panel">
+            <div class="panel-label">TEMPORAL ANALYTICS</div>
+            <h3>Track your scanning activity.</h3>
+            <p>Observe how your recorded scan volume changes
+            across different dates.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        render_scan_line_chart(df)
+
+        st.divider()
+
+        # ----------------------------------------
+        # CATEGORY COUNT CHART
+        # ----------------------------------------
+
+        st.markdown("### Category counts")
+
+        count_fig = px.bar(
+            category_data.reset_index(),
+            x="Category",
+            y="count",
+            color="Category",
+            color_discrete_map=CHART_COLORS,
+            text="count"
         )
 
-        timeline = timeline.set_index("Date")
+        count_fig.update_traces(
+            marker_line_width=0,
+            textposition="outside",
+            textfont=dict(color="#ECFDF5")
+        )
 
-        st.line_chart(timeline)
+        count_fig.update_layout(
+            title="SCAN COUNT BY CATEGORY",
+            xaxis_title="Waste category",
+            yaxis_title="Number of scans",
+            showlegend=False
+        )
+
+        apply_chart_layout(count_fig, height=350)
+
+        st.plotly_chart(
+            count_fig,
+            use_container_width=True,
+            theme=None,
+            config={"displayModeBar": False, "responsive": True},
+            key="category_count_chart"
+        )
 
         st.divider()
+
+        # ----------------------------------------
+        # RECORDED WEIGHT BY CATEGORY
+        # ----------------------------------------
 
         st.markdown("### Recorded weight by category")
 
@@ -1526,9 +1849,41 @@ elif navigation == "Waste Audit":
             df.groupby("Category")["Weight (kg)"]
             .sum()
             .reindex(CATEGORIES, fill_value=0)
+            .reset_index()
         )
 
-        st.bar_chart(weight_data)
+        weight_fig = px.bar(
+            weight_data,
+            x="Category",
+            y="Weight (kg)",
+            color="Category",
+            color_discrete_map=CHART_COLORS,
+            text="Weight (kg)"
+        )
+
+        weight_fig.update_traces(
+            marker_line_width=0,
+            texttemplate="%{y:.2f} kg",
+            textposition="outside",
+            textfont=dict(color="#ECFDF5")
+        )
+
+        weight_fig.update_layout(
+            title="RECORDED MATERIAL WEIGHT",
+            xaxis_title="Waste category",
+            yaxis_title="Recorded weight (kg)",
+            showlegend=False
+        )
+
+        apply_chart_layout(weight_fig, height=350)
+
+        st.plotly_chart(
+            weight_fig,
+            use_container_width=True,
+            theme=None,
+            config={"displayModeBar": False, "responsive": True},
+            key="weight_category_chart"
+        )
 
         st.caption(
             "Only weights entered by the user are included. "
@@ -1537,6 +1892,10 @@ elif navigation == "Waste Audit":
 
         st.divider()
 
+        # ----------------------------------------
+        # COMPLETE SCAN HISTORY
+        # ----------------------------------------
+
         st.markdown("### Complete scan history")
 
         st.dataframe(
@@ -1544,6 +1903,10 @@ elif navigation == "Waste Audit":
             use_container_width=True,
             hide_index=True
         )
+
+        # ----------------------------------------
+        # CSV EXPORT
+        # ----------------------------------------
 
         st.markdown("### Export audit report")
 
@@ -1558,6 +1921,10 @@ elif navigation == "Waste Audit":
         )
 
         st.divider()
+
+        # ----------------------------------------
+        # HISTORY MANAGEMENT
+        # ----------------------------------------
 
         st.markdown("### History management")
 
