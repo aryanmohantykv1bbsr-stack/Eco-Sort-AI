@@ -1348,9 +1348,15 @@ if navigation == "Overview":
             "Open AI Scanner to classify your first sample."
         )
 
-    if st.button("OPEN AI SCANNER  →", use_container_width=True):
-        st.session_state.navigation = "AI Scanner"
-        st.rerun()
+    def open_ai_scanner():
+    st.session_state.navigation = "AI Scanner"
+
+
+st.button(
+    "OPEN AI SCANNER  →",
+    use_container_width=True,
+    on_click=open_ai_scanner
+)
 
 
 # ============================================================
