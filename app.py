@@ -884,66 +884,66 @@ if "eco_result" in st.session_state:
 
 st.divider()
 
-st.markdown("""
-<div style="text-align:center;padding:35px 10px;">
-
+st.markdown(
+    """
     <div style="
-        font-family:'Space Grotesk',sans-serif;
-        font-size:30px;
-        font-weight:800;
-        color:#34D399;
-        letter-spacing:-1px;
+        text-align:center;
+        padding:35px 10px;
+        font-family:Arial,sans-serif;
     ">
-        EcoSort AI
+        <div style="
+            font-size:30px;
+            font-weight:800;
+            color:#34D399;
+        ">
+            EcoSort AI
+        </div>
+
+        <p style="color:#8BA999;font-size:13px;">
+            Intelligent Waste Classification<br>
+            Sustainable Resource Management<br>
+            Artificial Intelligence
+        </p>
+
+        <div style="
+            width:60px;
+            height:2px;
+            background:#34D399;
+            margin:22px auto;
+        "></div>
+
+        <p style="
+            color:#8BA999;
+            font-size:12px;
+            letter-spacing:2px;
+        ">
+            DESIGNED &amp; DEVELOPED BY
+        </p>
+
+        <div style="
+            font-size:24px;
+            font-weight:700;
+            color:#ECFDF5;
+            margin:8px 0;
+        ">
+            Aryan Mohanty
+        </div>
+
+        <p style="color:#557362;font-size:11px;">
+            A student-led environmental technology project.
+            <br>
+            AI-assisted identification. Responsible human decision-making.
+        </p>
+
+        <p style="
+            color:#34D399;
+            font-size:11px;
+            letter-spacing:1.5px;
+            margin-top:20px;
+        ">
+            THINK GREEN. ACT INTELLIGENTLY.
+        </p>
     </div>
-
-    <p style="color:#8BA999;font-size:13px;">
-        Intelligent Waste Classification
-        <br>
-        Sustainable Resource Management
-        <br>
-        Artificial Intelligence
-    </p>
-
-    <div style="
-        width:60px;
-        height:2px;
-        background:#34D399;
-        margin:22px auto;
-    "></div>
-
-    <p style="
-        color:#8BA999;
-        font-size:12px;
-        letter-spacing:1px;
-    ">
-        DESIGNED &amp; DEVELOPED BY
-    </p>
-
-    <div style="
-        font-family:'Space Grotesk',sans-serif;
-        font-size:23px;
-        font-weight:700;
-        color:#ECFDF5;
-        margin:8px 0;
-    ">
-        Aryan Mohanty
-    </div>
-
-    <p style="color:#557362;font-size:11px;">
-        A student-led environmental technology project.
-        <br>
-        AI-assisted identification. Responsible human decision-making.
-    </p>
-
-    <p style="
-        color:#34D399;
-        font-size:11px;
-        letter-spacing:1.5px;
-        margin-top:20px;
-    ">
-        THINK GREEN. ACT INTELLIGENTLY.
-    </p>
-
-</div>
-""", unsafe_allow_html=True)
+    """,
+    unsafe_allow_html=True
+)
