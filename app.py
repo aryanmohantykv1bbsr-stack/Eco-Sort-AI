@@ -1369,13 +1369,7 @@ with st.sidebar:
             st.rerun()
 
 
-        if st.button(
-            "CLEAR CONVERSATION",
-            use_container_width=True,
-            key="clear_ecobot_chat"
-        ):
-            st.session_state.ecobot_messages = []
-            st.rerun()
+        
 
 
 
