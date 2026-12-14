@@ -3,8 +3,6 @@ import streamlit as st
 import tensorflow as tf
 import numpy as np
 import json
-import os
-import random
 from datetime import date
 from PIL import Image
 
@@ -21,7 +19,6 @@ st.set_page_config(
 
 MODEL_PATH = "ecosort_final.keras"
 CATEGORY_PATH = "ecosort_categories.json"
-
 IMAGE_SIZE = (160, 160)
 
 # ============================================================
@@ -36,13 +33,12 @@ QUOTES = [
     "There is no such thing as waste, only resources waiting for another purpose."
 ]
 
-# One consistent quote per day
 DAILY_QUOTE = QUOTES[
     date.today().toordinal() % len(QUOTES)
 ]
 
 # ============================================================
-# 2. CATEGORY-SPECIFIC SCIENTIFIC GUIDELINES
+# 2. SCIENTIFIC DISPOSAL GUIDELINES
 # ============================================================
 
 DISPOSAL_GUIDES = {
@@ -144,9 +140,9 @@ Common recyclable metals include ferrous metals
 such as iron and steel, and non-ferrous metals
 such as aluminium and copper.
 
-Metal recovery is particularly valuable because
-many metals can be recycled repeatedly without
-losing their fundamental material identity.
+Metal recovery is valuable because many metals
+can be recycled repeatedly without losing their
+fundamental material identity.
 """,
 
         "preparation": [
@@ -171,7 +167,7 @@ losing their fundamental material identity.
             "Do not mix pressurised containers or containers with hazardous residues into ordinary metal waste."
         ],
 
-        "environment": "Metal recycling can substantially reduce the need for primary ore extraction and the energy-intensive processing of virgin metals."
+        "environment": "Metal recycling can reduce the need for primary ore extraction and energy-intensive processing of virgin metals."
     },
 
     "paper": {
@@ -188,16 +184,16 @@ During recycling, recovered paper is dispersed in water
 to create pulp. The fibres can then be screened,
 cleaned and processed into new paper products.
 
-However, fibre quality gradually decreases with
-repeated recycling cycles.
+Fibre quality gradually decreases with repeated
+recycling cycles.
 """,
 
         "preparation": [
-            "Keep newspapers, notebooks, office paper and other clean paper products dry.",
+            "Keep newspapers, notebooks and office paper dry.",
             "Remove plastic covers, metal spirals and other non-paper components where practical.",
             "Separate heavily laminated or wax-coated paper from conventional paper.",
             "Keep food-soiled tissues, greasy paper and contaminated paper out of clean paper-recycling batches.",
-            "Bundle or store paper without exposing it to moisture."
+            "Store paper without exposing it to moisture."
         ],
 
         "processing": [
@@ -272,12 +268,11 @@ sorting and processing.
 
         "science": """
 Residual waste refers to material that cannot be
-recovered through the available reuse, recycling
-or biological processing systems.
+recovered through available reuse, recycling or
+biological processing systems.
 
-However, the visual classification of an object as
-trash does not prove that it is inherently
-non-recyclable or non-recoverable.
+However, visual classification as trash does not prove
+that an object is inherently non-recyclable.
 
 Material composition, contamination and local
 processing infrastructure must be considered.
@@ -295,12 +290,12 @@ processing infrastructure must be considered.
             "Material identification and secondary sorting.",
             "Recovery of any recyclable fractions.",
             "Biological treatment of suitable biodegradable material.",
-            "Appropriate authorised treatment or energy recovery where permitted and technically suitable.",
+            "Appropriate authorised treatment or energy recovery where permitted.",
             "Sanitary landfilling only for appropriate residual fractions that cannot be further recovered or treated."
         ],
 
         "avoid": [
-            "Never assume this category includes batteries, medicines, chemicals, e-waste or sanitary waste.",
+            "Do not assume this category includes batteries, medicines, chemicals, e-waste or sanitary waste.",
             "Do not mix household hazardous waste with ordinary residual waste.",
             "Do not openly dump or burn unidentified waste.",
             "Do not assume that an object is non-recyclable simply because the model classified it as trash."
@@ -311,15 +306,13 @@ processing infrastructure must be considered.
 }
 
 # ============================================================
-# 3. CUSTOM DARK ECO-TECH DESIGN
+# 3. DARK ECO-TECH CSS
 # ============================================================
 
 st.markdown("""
 <style>
 
-@import url(
-'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap'
-);
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 html, body, [class*="css"] {
     font-family: 'DM Sans', sans-serif;
@@ -327,18 +320,11 @@ html, body, [class*="css"] {
 
 .stApp {
     background:
-        radial-gradient(
-            ellipse at 15% 0%,
-            rgba(16,185,129,0.12),
-            transparent 38%
-        ),
-        radial-gradient(
-            ellipse at 90% 40%,
-            rgba(5,150,105,0.07),
-            transparent 35%
-        ),
+        radial-gradient(ellipse at 15% 0%,
+        rgba(16,185,129,0.12), transparent 38%),
+        radial-gradient(ellipse at 90% 40%,
+        rgba(5,150,105,0.07), transparent 35%),
         #080F0D;
-
     color: #E6F4EC;
 }
 
@@ -357,13 +343,8 @@ h1, h2, h3 {
 }
 
 .hero {
-    background: linear-gradient(
-        135deg,
-        #10251C,
-        #0C1712 65%,
-        #10271C
-    );
-
+    background: linear-gradient(135deg,
+        #10251C, #0C1712 65%, #10271C);
     border: 1px solid rgba(52,211,153,0.22);
     border-radius: 24px;
     padding: 35px;
@@ -424,11 +405,8 @@ h1, h2, h3 {
 }
 
 .result-card {
-    background: linear-gradient(
-        135deg,
-        #102A1E,
-        #112019
-    );
+    background: linear-gradient(135deg,
+        #102A1E, #112019);
     border: 1px solid #23734C;
     border-radius: 20px;
     padding: 25px;
@@ -455,11 +433,8 @@ h1, h2, h3 {
 }
 
 .stButton > button {
-    background: linear-gradient(
-        110deg,
-        #059669,
-        #10B981
-    );
+    background: linear-gradient(110deg,
+        #059669, #10B981);
     color: white;
     border: none;
     border-radius: 11px;
@@ -498,7 +473,7 @@ footer {
 """, unsafe_allow_html=True)
 
 # ============================================================
-# 4. LOAD MODEL AND CATEGORY FILE
+# 4. LOAD MODEL AND CATEGORIES
 # ============================================================
 
 @st.cache_resource
@@ -515,8 +490,6 @@ def load_categories():
     with open(CATEGORY_PATH, "r") as file:
         data = json.load(file)
 
-    # Support common category JSON formats
-
     if isinstance(data, list):
         return [str(x) for x in data]
 
@@ -531,7 +504,6 @@ def load_categories():
             if key in data:
                 return list(data[key])
 
-        # Handle class-to-index dictionaries
         if all(
             isinstance(v, int)
             for v in data.values()
@@ -564,20 +536,19 @@ def preprocess_image(image):
         dtype=np.float32
     )
 
-    image_array = tf.keras.applications.mobilenet_v2.preprocess_input(
-        image_array
+    image_array = (
+        tf.keras.applications.mobilenet_v2
+        .preprocess_input(image_array)
     )
 
-    image_array = np.expand_dims(
+    return np.expand_dims(
         image_array,
         axis=0
     )
 
-    return image_array
-
 
 # ============================================================
-# 6. PREDICTION ENGINE
+# 6. CLASSIFICATION ENGINE
 # ============================================================
 
 def classify_image(image, model, categories):
@@ -591,10 +562,14 @@ def classify_image(image, model, categories):
 
     if len(predictions) != len(categories):
         raise ValueError(
-            "Model output count does not match category count."
+            "Model output count does not match categories."
         )
 
-    # Handle probability outputs and logits
+    predictions = np.asarray(
+        predictions,
+        dtype=np.float64
+    )
+
     if (
         np.any(predictions < 0)
         or not np.isclose(
@@ -608,9 +583,7 @@ def classify_image(image, model, categories):
         ).numpy()
 
     predictions = np.clip(
-        predictions,
-        0,
-        1
+        predictions, 0, 1
     )
 
     predictions = predictions / np.sum(
@@ -621,13 +594,15 @@ def classify_image(image, model, categories):
         np.argmax(predictions)
     )
 
-    predicted_category = str(
-        categories[predicted_index]
-    ).lower().strip()
+    predicted_category = (
+        str(categories[predicted_index])
+        .lower()
+        .strip()
+    )
 
     confidence = float(
-        predictions[predicted_index]
-    ) * 100
+        predictions[predicted_index] * 100
+    )
 
     top_indices = np.argsort(
         predictions
@@ -636,7 +611,7 @@ def classify_image(image, model, categories):
     top_predictions = [
         (
             str(categories[i]),
-            float(predictions[i]) * 100
+            float(predictions[i] * 100)
         )
         for i in top_indices
     ]
@@ -652,34 +627,31 @@ def classify_image(image, model, categories):
 # 7. HERO SECTION
 # ============================================================
 
-st.markdown("""
+st.markdown(
+    f"""
 <div class="hero">
-
-    <div class="section-label">
-        INTELLIGENT ENVIRONMENTAL TECHNOLOGY
-    </div>
-
-    <div class="hero-title">
-        EcoSort <span>AI.</span>
-    </div>
-
-    <div class="hero-subtitle">
-        Turning artificial intelligence into
-        intelligent environmental action.
-        <br>
-        Identify. Understand. Dispose responsibly.
-    </div>
-
-    <div class="quote-box">
-        " """ + DAILY_QUOTE + """ "
-
-        <div class="quote-author">
-            — The EcoSort Principle
-        </div>
-    </div>
-
+<div class="section-label">
+INTELLIGENT ENVIRONMENTAL TECHNOLOGY
 </div>
-""", unsafe_allow_html=True)
+<div class="hero-title">
+EcoSort <span>AI.</span>
+</div>
+<div class="hero-subtitle">
+Turning artificial intelligence into
+intelligent environmental action.
+<br>
+Identify. Understand. Dispose responsibly.
+</div>
+<div class="quote-box">
+"{DAILY_QUOTE}"
+<div class="quote-author">
+— The EcoSort Principle
+</div>
+</div>
+</div>
+""",
+    unsafe_allow_html=True
+)
 
 # ============================================================
 # 8. SYSTEM OVERVIEW
@@ -694,27 +666,27 @@ c1, c2, c3 = st.columns(3)
 
 with c1:
     st.markdown("""
-    <div class="metric">
-        <div class="metric-value">06</div>
-        <div class="metric-label">Waste Categories</div>
-    </div>
-    """, unsafe_allow_html=True)
+<div class="metric">
+<div class="metric-value">06</div>
+<div class="metric-label">Waste Categories</div>
+</div>
+""", unsafe_allow_html=True)
 
 with c2:
     st.markdown("""
-    <div class="metric">
-        <div class="metric-value">CNN</div>
-        <div class="metric-label">Deep Learning Architecture</div>
-    </div>
-    """, unsafe_allow_html=True)
+<div class="metric">
+<div class="metric-value">CNN</div>
+<div class="metric-label">Deep Learning Architecture</div>
+</div>
+""", unsafe_allow_html=True)
 
 with c3:
     st.markdown("""
-    <div class="metric">
-        <div class="metric-value">AI</div>
-        <div class="metric-label">Image-Based Classification</div>
-    </div>
-    """, unsafe_allow_html=True)
+<div class="metric">
+<div class="metric-value">AI</div>
+<div class="metric-label">Image-Based Classification</div>
+</div>
+""", unsafe_allow_html=True)
 
 st.write("")
 
@@ -727,9 +699,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.markdown(
-    "### Upload a waste sample"
-)
+st.markdown("### Upload a waste sample")
 
 st.caption(
     "Submit a clear image of a single waste item "
@@ -744,7 +714,9 @@ uploaded_file = st.file_uploader(
 
 if uploaded_file is not None:
 
-    image = Image.open(uploaded_file).convert("RGB")
+    image = Image.open(
+        uploaded_file
+    ).convert("RGB")
 
     left, right = st.columns(
         [1, 1],
@@ -752,7 +724,6 @@ if uploaded_file is not None:
     )
 
     with left:
-
         st.image(
             image,
             caption="Uploaded waste sample",
@@ -760,29 +731,24 @@ if uploaded_file is not None:
         )
 
     with right:
-
         st.markdown("""
-        <div class="info-card">
-            <div class="section-label">
-                IMAGE ANALYSIS
-            </div>
-            <h3>Sample received</h3>
-            Your image is ready for processing
-            through the EcoSort AI classification
-            pipeline.
-            <br><br>
-            <b>Input dimensions:</b>
-        </div>
-        """, unsafe_allow_html=True)
+<div class="info-card">
+<div class="section-label">IMAGE ANALYSIS</div>
+<h3>Sample received</h3>
+Your image is ready for processing through
+the EcoSort AI classification pipeline.
+</div>
+""", unsafe_allow_html=True)
 
         st.write(
+            f"**Input dimensions:** "
             f"{image.width} × {image.height} pixels"
         )
 
     st.write("")
 
     if st.button(
-        "♻️  ANALYSE WASTE IMAGE",
+        "♻️ ANALYSE WASTE IMAGE",
         use_container_width=True
     ):
 
@@ -793,7 +759,6 @@ if uploaded_file is not None:
             ):
 
                 model = load_model()
-
                 categories = load_categories()
 
                 category, confidence, top_predictions = (
@@ -811,13 +776,11 @@ if uploaded_file is not None:
             }
 
         except FileNotFoundError as e:
-
             st.error(
-                f"Required model or category file missing: {e}"
+                f"Required file missing: {e}"
             )
 
         except Exception as e:
-
             st.error(
                 f"Classification error: {e}"
             )
@@ -832,9 +795,7 @@ if "eco_result" in st.session_state:
     result = st.session_state["eco_result"]
 
     category = result["category"]
-
     confidence = result["confidence"]
-
     top_predictions = result["top"]
 
     guide = DISPOSAL_GUIDES.get(category)
@@ -849,35 +810,30 @@ if "eco_result" in st.session_state:
 
     if guide is not None:
 
-        st.markdown(f"""
-        <div class="result-card">
-
-            <div class="section-label">
-                PRIMARY PREDICTION
-            </div>
-
-            <h1 style="font-size:38px; margin-bottom:5px;">
-                {guide['icon']} {guide['title']}
-            </h1>
-
-            <p style="color:#A7C9B5;">
-                {guide['subtitle']}
-            </p>
-
-            <div style="
-                display:inline-block;
-                padding:7px 13px;
-                border-radius:20px;
-                background:#19432D;
-                color:#6EE7B7;
-                font-size:12px;
-                font-weight:700;
-            ">
-                {guide['type']}
-            </div>
-
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            f"""
+<div class="result-card">
+<div class="section-label">PRIMARY PREDICTION</div>
+<h1 style="font-size:38px; margin-bottom:5px;">
+{guide['icon']} {guide['title']}
+</h1>
+<p style="color:#A7C9B5;">
+{guide['subtitle']}
+</p>
+<div style="
+display:inline-block;
+padding:7px 13px;
+border-radius:20px;
+background:#19432D;
+color:#6EE7B7;
+font-size:12px;
+font-weight:700;">
+{guide['type']}
+</div>
+</div>
+""",
+            unsafe_allow_html=True
+        )
 
     else:
 
@@ -886,7 +842,7 @@ if "eco_result" in st.session_state:
             "No disposal guide is configured for this label."
         )
 
-    # Confidence indicator
+    # CONFIDENCE
 
     st.markdown("### Classification confidence")
 
@@ -899,18 +855,18 @@ if "eco_result" in st.session_state:
     )
 
     st.caption(
-        "Confidence is the model's output score, "
-        "not a guarantee that the classification is correct."
+        "Confidence represents the model's output score. "
+        "It is not a guarantee of classification accuracy."
     )
 
-    # Top 3 predictions
+    # TOP THREE PREDICTIONS
 
     st.markdown("### Prediction distribution")
 
     for label, score in top_predictions:
 
         st.write(
-            f"**{label.capitalize()}** — {score:.2f}%"
+            f"**{label.capitalize()} — {score:.2f}%**"
         )
 
         st.progress(
@@ -918,7 +874,7 @@ if "eco_result" in st.session_state:
         )
 
     # ========================================================
-    # 11. SCIENTIFIC DISPOSAL GUIDANCE
+    # 11. SCIENTIFIC DISPOSAL INTELLIGENCE
     # ========================================================
 
     if guide is not None:
@@ -937,117 +893,144 @@ if "eco_result" in st.session_state:
         st.markdown("### Material science")
 
         st.markdown(
-            f'<div class="info-card">{guide["science"]}</div>',
+            f"""
+<div class="info-card">
+{guide['science']}
+</div>
+""",
             unsafe_allow_html=True
         )
 
-        # Preparation
+        # PREPARATION
 
-        st.markdown("### 1. Preparation before disposal")
+        st.markdown(
+            "### 1. Preparation before disposal"
+        )
 
         for item in guide["preparation"]:
+            st.markdown(f"- {item}")
 
-            st.markdown(
-                f"- {item}"
-            )
+        # PROCESSING
 
-        # Processing
-
-        st.markdown("### 2. Scientific recycling / treatment pathway")
+        st.markdown(
+            "### 2. Scientific recycling / treatment pathway"
+        )
 
         for index, item in enumerate(
             guide["processing"],
             start=1
         ):
-
             st.markdown(
                 f"**Stage {index}:** {item}"
             )
 
-        # Avoid
-
-        st.markdown("### 3. Contamination prevention and safety")
-
-        for item in guide["avoid"]:
-
-            st.warning(item)
-
-        # Environmental impact
-
-        st.markdown("### 4. Environmental significance")
+        # SAFETY
 
         st.markdown(
-            f'<div class="info-card">{guide["environment"]}</div>',
+            "### 3. Contamination prevention and safety"
+        )
+
+        for item in guide["avoid"]:
+            st.warning(item)
+
+        # ENVIRONMENTAL SIGNIFICANCE
+
+        st.markdown(
+            "### 4. Environmental significance"
+        )
+
+        st.markdown(
+            f"""
+<div class="info-card">
+{guide['environment']}
+</div>
+""",
             unsafe_allow_html=True
         )
 
         # ====================================================
-        # 12. IMPORTANT SEGREGATION NOTE
+        # 12. WASTE SEGREGATION INFORMATION
         # ====================================================
 
-        st.markdown("### 5. Correct waste segregation")
+        st.markdown(
+            "### 5. Correct waste segregation"
+        )
 
         st.info("""
-        **Important:** EcoSort AI identifies the visual
-        material category. It does not determine the
-        complete chemical composition, contamination
-        level or legal disposal status of an item.
+**Important:** EcoSort AI identifies the visual
+material category. It does not determine the complete
+chemical composition, contamination level or legal
+disposal status of an item.
 
-        Under India's Solid Waste Management Rules, 2026,
-        household waste is segregated into four streams:
+Household waste segregation requirements in India
+include separate handling of:
 
-        - Wet waste
-        - Dry waste
-        - Sanitary waste
-        - Special-care waste
+- Wet waste
+- Dry waste
+- Sanitary waste
+- Special-care waste
 
-        Batteries, medicines, electronic waste, chemicals
-        and sanitary products must not be treated as
-        ordinary recyclable or residual waste.
+Batteries, medicines, electronic waste, chemicals
+and sanitary products must not be treated as
+ordinary recyclable or residual waste.
 
-        Follow the instructions of your authorised
-        municipal waste collector and designated
-        collection facilities.
-        """)
+Follow the instructions of your authorised municipal
+waste collector and designated collection facilities.
+""")
 
 # ============================================================
-# 13. FOOTER
+# 13. FOOTER - CORRECTED HTML
 # ============================================================
 
 st.divider()
 
-st.markdown("""
+st.markdown(
+"""
+<div style="text-align:center; padding:30px 10px;">
+
 <div style="
-    text-align:center;
-    padding:25px 10px;
-">
+font-family:'Space Grotesk',sans-serif;
+font-size:30px;
+font-weight:800;
+color:#34D399;
+letter-spacing:-1px;">
+EcoSort AI
+</div>
 
-    <div style="
-        font-family:'Space Grotesk';
-        font-size:25px;
-        font-weight:800;
-        color:#34D399;
-    ">
-        EcoSort AI
-    </div>
+<p style="
+color:#8BA999;
+font-size:13px;
+margin-top:10px;">
+Intelligent Waste Classification
+<br>
+Sustainable Resource Management
+<br>
+Artificial Intelligence
+</p>
 
-    <p style="
-        color:#8BA999;
-        font-size:13px;
-    ">
-        Intelligent Waste Classification
-        · Sustainable Resource Management
-        · Artificial Intelligence
-    </p>
+<div style="
+width:60px;
+height:2px;
+background:#34D399;
+margin:20px auto;">
+</div>
 
-    <p style="
-        color:#557362;
-        font-size:11px;
-    ">
-        A student-led environmental technology project.
-        <br>
-        AI-assisted identification. Responsible human decision-making.
-    </p>
+<p style="
+color:#557362;
+font-size:11px;">
+A student-led environmental technology project.
+<br>
+AI-assisted identification. Responsible human decision-making.
+</p>
+
+<p style="
+color:#34D399;
+font-size:11px;
+letter-spacing:1px;">
+THINK GREEN. ACT INTELLIGENTLY.
+</p>
 
 </div>
-""", unsafe_allow_html=True)
+""",
+unsafe_allow_html=True
+)
