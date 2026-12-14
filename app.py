@@ -978,15 +978,16 @@ Follow the instructions of your authorised municipal
 waste collector and designated collection facilities.
 """)
 
+
 # ============================================================
-# 13. FOOTER - CORRECTED HTML
+# 13. FOOTER - CREATOR CREDIT
 # ============================================================
 
 st.divider()
 
 st.markdown(
 """
-<div style="text-align:center; padding:30px 10px;">
+<div style="text-align:center; padding:35px 10px;">
 
 <div style="
 font-family:'Space Grotesk',sans-serif;
@@ -999,8 +1000,7 @@ EcoSort AI
 
 <p style="
 color:#8BA999;
-font-size:13px;
-margin-top:10px;">
+font-size:13px;">
 Intelligent Waste Classification
 <br>
 Sustainable Resource Management
@@ -1012,7 +1012,23 @@ Artificial Intelligence
 width:60px;
 height:2px;
 background:#34D399;
-margin:20px auto;">
+margin:22px auto;">
+</div>
+
+<p style="
+color:#8BA999;
+font-size:12px;
+letter-spacing:1px;">
+DESIGNED & DEVELOPED BY
+</p>
+
+<div style="
+font-family:'Space Grotesk',sans-serif;
+font-size:23px;
+font-weight:700;
+color:#ECFDF5;
+margin:8px 0;">
+Aryan Mohanty
 </div>
 
 <p style="
@@ -1026,7 +1042,8 @@ AI-assisted identification. Responsible human decision-making.
 <p style="
 color:#34D399;
 font-size:11px;
-letter-spacing:1px;">
+letter-spacing:1.5px;
+margin-top:20px;">
 THINK GREEN. ACT INTELLIGENTLY.
 </p>
 
