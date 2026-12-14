@@ -9,6 +9,8 @@ import plotly.graph_objects as go
 from datetime import date, datetime
 from PIL import Image
 import html
+import os
+from openai import OpenAI
 
 # ============================================================
 # ECOSORT AI 6.0 - PREMIUM ENVIRONMENTAL INTELLIGENCE
@@ -56,6 +58,8 @@ if "eco_result" not in st.session_state:
 
 if "navigation" not in st.session_state:
     st.session_state.navigation = "Overview"
+    if "ecobot_messages" not in st.session_state:
+    st.session_state.ecobot_messages = []
 
 
 # ============================================================
@@ -746,6 +750,87 @@ def render_footer():
         </div>
     </div>
     """, unsafe_allow_html=True)
+    
+def get_openai_settings():
+    api_key = ""
+    model_name = "gpt-6.3-astra"
+
+    try:
+        api_key = st.secrets.get("OPENAI_API_KEY", "")
+        model_name = st.secrets.get(
+            "OPENAI_MODEL",
+            "gpt-6.3-astra"
+        )
+    except Exception:
+        pass
+
+    if not api_key:
+        api_key = os.environ.get("OPENAI_API_KEY", "")
+
+    model_name = os.environ.get("OPENAI_MODEL", model_name)
+
+    return api_key, model_name
+
+
+def generate_ecobot_reply(user_message):
+    api_key, model_name = get_openai_settings()
+
+    if not api_key:
+        return (
+            "My AI connection hasn't been configured yet! 🤖 "
+            "Please ask the app administrator to configure "
+            "my secure AI connection."
+        )
+
+    client = OpenAI(api_key=api_key)
+
+    system_instructions = """
+    You are EcoBot, the friendly AI environmental companion
+    of EcoSort AI, a student-led waste management project.
+
+    PERSONALITY:
+    Cute, friendly, intelligent, encouraging and concise.
+    Use accessible language and occasional emojis.
+
+    EXPERTISE:
+    Waste segregation, recycling, environmental science,
+    sustainability and EcoSort AI app guidance.
+
+    RULES:
+    - Never claim that an AI classification is guaranteed.
+    - Local recycling rules may differ.
+    - Never invent environmental statistics or savings.
+    - The six visual categories are not the same as legal
+      waste disposal streams.
+    - Recommend authorised collectors for hazardous waste.
+    - Never claim to physically inspect or recycle waste.
+    - Politely redirect unrelated questions.
+    """
+
+    recent_messages = st.session_state.ecobot_messages[-10:]
+
+    conversation = [
+        {
+            "role": message["role"],
+            "content": message["content"]
+        }
+        for message in recent_messages
+    ]
+
+    conversation.append({
+        "role": "user",
+        "content": user_message
+    })
+
+    response = client.responses.create(
+        model=model_name,
+        instructions=system_instructions,
+        input=conversation,
+        max_output_tokens=450
+    )
+
+    return response.output_text.strip()
+
 
 
 # ============================================================
@@ -1202,6 +1287,81 @@ with st.sidebar:
 
     st.caption("EcoSort AI 6.0")
     st.caption("Designed & Developed by Aryan Mohanty")
+    
+    st.markdown("---")
+
+    with st.expander("🤖 MEET ECOBOT", expanded=False):
+
+        st.markdown("""
+        <div style="
+            text-align:center;
+            padding:15px;
+            background:linear-gradient(135deg,#10251b,#173b2b);
+            border-radius:15px;
+            margin-bottom:15px;
+        ">
+            <div style="font-size:48px;">🤖</div>
+            <h3 style="color:#34D399;margin:5px;">EcoBot</h3>
+            <p style="color:#b5c9bd;font-size:12px;">
+                Your Smart Environmental Companion
+            </p>
+            <span style="color:#34D399;">● ONLINE</span>
+        </div>
+        """, unsafe_allow_html=True)
+
+        for message in st.session_state.ecobot_messages[-8:]:
+            with st.chat_message(message["role"]):
+                st.markdown(message["content"])
+
+        with st.form("ecobot_chat_form", clear_on_submit=True):
+
+            user_prompt = st.text_input(
+                "Ask EcoBot anything...",
+                max_chars=800,
+                placeholder="How do I recycle plastic?"
+            )
+
+            send_message = st.form_submit_button(
+                "SEND MESSAGE  ➤",
+                use_container_width=True
+            )
+
+        if send_message:
+            if not user_prompt.strip():
+                st.warning("Please enter a message first.")
+
+            else:
+                st.session_state.ecobot_messages.append({
+                    "role": "user",
+                    "content": user_prompt.strip()
+                })
+
+                with st.spinner("EcoBot is thinking... 🤖"):
+                    try:
+                        reply = generate_ecobot_reply(
+                            user_prompt.strip()
+                        )
+                    except Exception:
+                        reply = (
+                            "Oops! I couldn't connect to my AI "
+                            "service just now. Please try again. 💚"
+                        )
+
+                    st.session_state.ecobot_messages.append({
+                        "role": "assistant",
+                        "content": reply
+                    })
+
+                st.rerun()
+
+        if st.button(
+            "CLEAR CONVERSATION",
+            use_container_width=True,
+            key="clear_ecobot_chat"
+        ):
+            st.session_state.ecobot_messages = []
+            st.rerun()
+
 
 
 # ============================================================
