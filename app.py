@@ -730,13 +730,21 @@ def render_footer():
         <div class="footer-muted" style="letter-spacing:2px;">
             DESIGNED &amp; DEVELOPED BY
         </div>
-        <div style="
+                <div style="
             color:#ECFDF5;
             font-size:21px;
             font-weight:700;
             margin:8px 0;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:9px;
         ">
             Aryan Mohanty
+            <span style="
+                font-size:23px;
+                filter:drop-shadow(0 0 5px rgba(255,255,255,0.25));
+            ">🐼</span>
         </div>
         <div class="footer-muted">
             A student-led environmental technology project.<br>
